@@ -1,0 +1,1396 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PLASMOID_ID="org.kde.plasma.fuzzyclock.aligned"
+INSTALL_DIR="$HOME/.local/share/plasma/plasmoids/$PLASMOID_ID"
+
+echo "==> Removing old version of $PLASMOID_ID (clean reset)..."
+rm -rf "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/contents/config" "$INSTALL_DIR/contents/ui"
+
+cat << 'EOF_META' > "$INSTALL_DIR/metadata.json"
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "mshelby1@gmail.com",
+                "Name": "Mark Shelby"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Shows the time in fuzzy words with custom alignment, hairline divider, date, live weather, and calendar popup.",
+        "Icon": "preferences-system-time",
+        "Id": "org.kde.plasma.fuzzyclock.aligned",
+        "License": "GPL-3.0+",
+        "Name": "Fuzzy Clock (Aligned)",
+        "Version": "4.5"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.time",
+        "org.kde.plasma.date"
+    ]
+}
+EOF_META
+
+cat << 'EOF_MAINXML' > "$INSTALL_DIR/contents/config/main.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="fuzziness" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="horizontalAlignment" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="verticalAlignment" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="fontFamily" type="String">
+      <default></default>
+    </entry>
+    <entry name="useCustomFont" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="fontSize" type="Int">
+      <default>28</default>
+    </entry>
+    <entry name="boldText" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="italicText" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="textColor" type="String">
+      <default>#ffffff</default>
+    </entry>
+    <entry name="useThemeColor" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="textShadow" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="textShadowColor" type="String">
+      <default>#aa000000</default>
+    </entry>
+    <entry name="middleClickCopy" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="middleClickToast" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="use24HourToast" type="Bool">
+      <default>false</default>
+    </entry>
+
+    <!-- Divider, Date & Weather -->
+    <entry name="showDivider" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="dividerThickness" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="dividerColor" type="String">
+      <default>#ffffff</default>
+    </entry>
+    <entry name="useDividerThemeColor" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="dividerOpacity" type="Double">
+      <default>0.75</default>
+    </entry>
+    <entry name="dividerTopMargin" type="Int">
+      <default>6</default>
+    </entry>
+    <entry name="dividerBottomMargin" type="Int">
+      <default>6</default>
+    </entry>
+
+    <entry name="bottomRowAlignment" type="Int">
+      <default>2</default>
+    </entry>
+
+    <entry name="showDate" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="dateFormat" type="String">
+      <default>dddd, MMMM d</default>
+    </entry>
+
+    <entry name="showWeather" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="weatherCity" type="String">
+      <default></default>
+    </entry>
+    <entry name="weatherLatitude" type="Double">
+      <default>0.0</default>
+    </entry>
+    <entry name="weatherLongitude" type="Double">
+      <default>0.0</default>
+    </entry>
+    <entry name="weatherHasCoords" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="temperatureUnit" type="String">
+      <default>fahrenheit</default>
+    </entry>
+    <entry name="showWeatherIcon" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showWeatherCondition" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="weatherRefreshMinutes" type="Int">
+      <default>30</default>
+    </entry>
+
+    <entry name="bottomFontSize" type="Int">
+      <default>13</default>
+    </entry>
+    <entry name="bottomBoldText" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="bottomTextColor" type="String">
+      <default>#ffffff</default>
+    </entry>
+    <entry name="useBottomThemeColor" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>
+EOF_MAINXML
+
+cat << 'EOF_CFGQML' > "$INSTALL_DIR/contents/config/config.qml"
+import QtQuick
+import org.kde.plasma.configuration
+
+ConfigModel {
+    ConfigCategory {
+        name: i18n("Appearance & Alignment")
+        icon: "preferences-desktop-font"
+        source: "configAppearance.qml"
+    }
+    ConfigCategory {
+        name: i18n("Divider, Date & Weather")
+        icon: "weather-clear"
+        source: "configBottom.qml"
+    }
+}
+EOF_CFGQML
+
+cat << 'EOF_APPQML' > "$INSTALL_DIR/contents/ui/configAppearance.qml"
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    property alias cfg_fuzziness: fuzzinessCombo.currentIndex
+    property alias cfg_horizontalAlignment: hAlignCombo.currentIndex
+    property alias cfg_verticalAlignment: vAlignCombo.currentIndex
+    property alias cfg_useCustomFont: customFontCheck.checked
+    property alias cfg_fontFamily: fontCombo.currentText
+    property alias cfg_fontSize: fontSizeSpin.value
+    property alias cfg_boldText: boldCheck.checked
+    property alias cfg_italicText: italicCheck.checked
+    property alias cfg_useThemeColor: themeColorCheck.checked
+    property string cfg_textColor: "#ffffff"
+    property alias cfg_textShadow: shadowCheck.checked
+    property string cfg_textShadowColor: "#aa000000"
+    property alias cfg_middleClickCopy: middleCopyCheck.checked
+    property alias cfg_middleClickToast: middleToastCheck.checked
+    property alias cfg_use24HourToast: format24Check.checked
+
+    ColorDialog {
+        id: textColorDialog
+        title: i18n("Select Clock Text Color")
+        selectedColor: root.cfg_textColor
+        onAccepted: root.cfg_textColor = selectedColor.toString()
+    }
+
+    ColorDialog {
+        id: shadowColorDialog
+        title: i18n("Select Text Shadow Color")
+        selectedColor: root.cfg_textShadowColor
+        onAccepted: root.cfg_textShadowColor = selectedColor.toString()
+    }
+
+    Kirigami.FormLayout {
+        anchors.fill: parent
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Fuzzy Time & Alignment")
+        }
+
+        QQC2.ComboBox {
+            id: fuzzinessCombo
+            Kirigami.FormData.label: i18n("Fuzziness:")
+            model: [
+                i18n("Accurate (5-minute steps)"),
+                i18n("Medium (15-minute steps)"),
+                i18n("Low (Half-hour steps)"),
+                i18n("Very Low (Hour only)")
+            ]
+        }
+
+        QQC2.ComboBox {
+            id: hAlignCombo
+            Kirigami.FormData.label: i18n("Clock Alignment:")
+            model: [
+                i18n("Left"),
+                i18n("Center"),
+                i18n("Right")
+            ]
+        }
+
+        QQC2.ComboBox {
+            id: vAlignCombo
+            Kirigami.FormData.label: i18n("Vertical Position:")
+            model: [
+                i18n("Top"),
+                i18n("Center"),
+                i18n("Bottom")
+            ]
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Clock Font & Color")
+        }
+
+        QQC2.CheckBox {
+            id: customFontCheck
+            Kirigami.FormData.label: i18n("Font Family:")
+            text: i18n("Use custom font")
+        }
+
+        QQC2.ComboBox {
+            id: fontCombo
+            enabled: customFontCheck.checked
+            model: Qt.fontFamilies()
+            Layout.fillWidth: true
+            Component.onCompleted: {
+                var idx = find(plasmoid.configuration.fontFamily)
+                if (idx >= 0) currentIndex = idx
+            }
+        }
+
+        QQC2.SpinBox {
+            id: fontSizeSpin
+            Kirigami.FormData.label: i18n("Font Size (pt):")
+            from: 8
+            to: 160
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Style:")
+            QQC2.CheckBox {
+                id: boldCheck
+                text: i18n("Bold")
+            }
+            QQC2.CheckBox {
+                id: italicCheck
+                text: i18n("Italic")
+            }
+        }
+
+        QQC2.CheckBox {
+            id: themeColorCheck
+            Kirigami.FormData.label: i18n("Text Color:")
+            text: i18n("Use Plasma theme text color")
+        }
+
+        QQC2.Button {
+            enabled: !themeColorCheck.checked
+            onClicked: textColorDialog.open()
+            contentItem: RowLayout {
+                spacing: 8
+                Rectangle {
+                    width: 16
+                    height: 16
+                    radius: 3
+                    color: root.cfg_textColor
+                    border.color: "#888888"
+                    border.width: 1
+                }
+                QQC2.Label {
+                    text: i18n("Choose Color...")
+                }
+            }
+        }
+
+        QQC2.CheckBox {
+            id: shadowCheck
+            Kirigami.FormData.label: i18n("Drop Shadow:")
+            text: i18n("Enable drop shadow for readability")
+        }
+
+        QQC2.Button {
+            enabled: shadowCheck.checked
+            onClicked: shadowColorDialog.open()
+            contentItem: RowLayout {
+                spacing: 8
+                Rectangle {
+                    width: 16
+                    height: 16
+                    radius: 3
+                    color: root.cfg_textShadowColor
+                    border.color: "#888888"
+                    border.width: 1
+                }
+                QQC2.Label {
+                    text: i18n("Shadow Color...")
+                }
+            }
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Mouse Actions")
+        }
+
+        QQC2.CheckBox {
+            id: middleToastCheck
+            Kirigami.FormData.label: i18n("Middle-Click:")
+            text: i18n("Show exact digital time overlay on middle-click")
+        }
+
+        QQC2.CheckBox {
+            id: middleCopyCheck
+            text: i18n("Copy exact time to clipboard on middle-click")
+        }
+
+        QQC2.CheckBox {
+            id: format24Check
+            text: i18n("Use 24-hour format for exact time")
+        }
+    }
+}
+EOF_APPQML
+
+cat << 'EOF_BOTQML' > "$INSTALL_DIR/contents/ui/configBottom.qml"
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    property alias cfg_showDivider: showDividerCheck.checked
+    property alias cfg_dividerThickness: thicknessCombo.currentIndex
+    property alias cfg_useDividerThemeColor: dividerThemeColorCheck.checked
+    property string cfg_dividerColor: "#ffffff"
+    property alias cfg_dividerOpacity: dividerOpacitySlider.value
+    property alias cfg_dividerTopMargin: topMarginSpin.value
+    property alias cfg_dividerBottomMargin: bottomMarginSpin.value
+
+    property alias cfg_bottomRowAlignment: bottomAlignCombo.currentIndex
+
+    property alias cfg_showDate: showDateCheck.checked
+    property alias cfg_dateFormat: dateFormatField.text
+
+    property alias cfg_showWeather: showWeatherCheck.checked
+    property string cfg_weatherCity: ""
+    property double cfg_weatherLatitude: 0.0
+    property double cfg_weatherLongitude: 0.0
+    property bool cfg_weatherHasCoords: false
+    property string cfg_temperatureUnit: "fahrenheit"
+    property alias cfg_showWeatherIcon: weatherIconCheck.checked
+    property alias cfg_showWeatherCondition: weatherCondCheck.checked
+    property alias cfg_weatherRefreshMinutes: refreshSpin.value
+
+    property alias cfg_bottomFontSize: bottomFontSizeSpin.value
+    property alias cfg_bottomBoldText: bottomBoldCheck.checked
+    property alias cfg_useBottomThemeColor: bottomThemeColorCheck.checked
+    property string cfg_bottomTextColor: "#ffffff"
+
+    property bool isSearching: false
+    property string searchStatusText: ""
+
+    ListModel {
+        id: searchResultsModel
+    }
+
+    function searchCity() {
+        var q = citySearchField.text.trim()
+        if (q.length < 2) {
+            searchStatusText = i18n("Type at least 2 characters.")
+            return
+        }
+        isSearching = true
+        searchStatusText = i18n("Searching...")
+        searchResultsModel.clear()
+
+        var xhr = new XMLHttpRequest()
+        var url = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=6&language=en&format=json"
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === XMLHttpRequest.DONE) {
+                isSearching = false
+                if (xhr.status === 200) {
+                    try {
+                        var data = JSON.parse(xhr.responseText)
+                        if (data.results && data.results.length > 0) {
+                            for (var i = 0; i < data.results.length; i++) {
+                                var item = data.results[i]
+                                var label = item.name
+                                if (item.admin1) label += ", " + item.admin1
+                                if (item.country) label += " (" + item.country + ")"
+                                searchResultsModel.append({
+                                    displayName: label,
+                                    latitude: item.latitude,
+                                    longitude: item.longitude
+                                })
+                            }
+                            searchStatusText = i18n("Select a city below:")
+                        } else {
+                            searchStatusText = i18n("No matching cities found.")
+                        }
+                    } catch (e) {
+                        searchStatusText = i18n("Error parsing search response.")
+                    }
+                } else {
+                    searchStatusText = i18n("Network error while searching.")
+                }
+            }
+        }
+        xhr.open("GET", url)
+        xhr.send()
+    }
+
+    ColorDialog {
+        id: dividerColorDialog
+        title: i18n("Select Divider Line Color")
+        selectedColor: root.cfg_dividerColor
+        onAccepted: root.cfg_dividerColor = selectedColor.toString()
+    }
+
+    ColorDialog {
+        id: bottomColorDialog
+        title: i18n("Select Date & Weather Text Color")
+        selectedColor: root.cfg_bottomTextColor
+        onAccepted: root.cfg_bottomTextColor = selectedColor.toString()
+    }
+
+    Kirigami.FormLayout {
+        anchors.fill: parent
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Divider Line")
+        }
+
+        QQC2.CheckBox {
+            id: showDividerCheck
+            Kirigami.FormData.label: i18n("Visibility:")
+            text: i18n("Show horizontal divider line")
+        }
+
+        QQC2.ComboBox {
+            id: thicknessCombo
+            enabled: showDividerCheck.checked
+            Kirigami.FormData.label: i18n("Thickness:")
+            model: [
+                i18n("Hairline (0.5 px)"),
+                i18n("Thin (1 px)"),
+                i18n("Medium (2 px)"),
+                i18n("Thick (3 px)")
+            ]
+        }
+
+        QQC2.CheckBox {
+            id: dividerThemeColorCheck
+            enabled: showDividerCheck.checked
+            Kirigami.FormData.label: i18n("Line Color:")
+            text: i18n("Use Plasma theme text color")
+        }
+
+        QQC2.Button {
+            enabled: showDividerCheck.checked && !dividerThemeColorCheck.checked
+            onClicked: dividerColorDialog.open()
+            contentItem: RowLayout {
+                spacing: 8
+                Rectangle {
+                    width: 16
+                    height: 16
+                    radius: 3
+                    color: root.cfg_dividerColor
+                    border.color: "#888888"
+                    border.width: 1
+                }
+                QQC2.Label {
+                    text: i18n("Choose Line Color...")
+                }
+            }
+        }
+
+        QQC2.Slider {
+            id: dividerOpacitySlider
+            enabled: showDividerCheck.checked
+            Kirigami.FormData.label: i18n("Line Opacity:")
+            from: 0.1
+            to: 1.0
+            stepSize: 0.05
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Spacing (px):")
+            enabled: showDividerCheck.checked
+            QQC2.Label { text: i18n("Above:") }
+            QQC2.SpinBox {
+                id: topMarginSpin
+                from: 0
+                to: 40
+            }
+            QQC2.Label { text: i18n("Below:") }
+            QQC2.SpinBox {
+                id: bottomMarginSpin
+                from: 0
+                to: 40
+            }
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Date & Weather Alignment")
+        }
+
+        QQC2.ComboBox {
+            id: bottomAlignCombo
+            Kirigami.FormData.label: i18n("Info Alignment:")
+            model: [
+                i18n("Left"),
+                i18n("Center"),
+                i18n("Right")
+            ]
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Date Display")
+        }
+
+        QQC2.CheckBox {
+            id: showDateCheck
+            Kirigami.FormData.label: i18n("Date:")
+            text: i18n("Show date below divider")
+        }
+
+        QQC2.TextField {
+            id: dateFormatField
+            enabled: showDateCheck.checked
+            Kirigami.FormData.label: i18n("Date Format:")
+            placeholderText: "dddd, MMMM d"
+        }
+
+        QQC2.ComboBox {
+            enabled: showDateCheck.checked
+            Kirigami.FormData.label: i18n("Presets:")
+            model: [
+                i18n("Select preset..."),
+                "dddd, MMMM d",
+                "ddd, MMM d",
+                "MMMM d, yyyy",
+                "yyyy-MM-dd",
+                "dd/MM/yyyy"
+            ]
+            onActivated: function(index) {
+                if (index > 0) {
+                    dateFormatField.text = currentText
+                }
+            }
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Live Weather")
+        }
+
+        QQC2.CheckBox {
+            id: showWeatherCheck
+            Kirigami.FormData.label: i18n("Weather:")
+            text: i18n("Show live weather below divider")
+        }
+
+        QQC2.Label {
+            Kirigami.FormData.label: i18n("Selected Location:")
+            text: root.cfg_weatherHasCoords && root.cfg_weatherCity.length > 0
+                  ? root.cfg_weatherCity + " (" + root.cfg_weatherLatitude.toFixed(2) + ", " + root.cfg_weatherLongitude.toFixed(2) + ")"
+                  : i18n("Automatic (IP / System Location)")
+            font.bold: true
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Search City:")
+            enabled: showWeatherCheck.checked
+            Layout.fillWidth: true
+
+            QQC2.TextField {
+                id: citySearchField
+                Layout.fillWidth: true
+                placeholderText: i18n("Enter city name (e.g., Ridgeland, Tokyo)...")
+                onAccepted: root.searchCity()
+            }
+
+            QQC2.Button {
+                enabled: !root.isSearching
+                onClicked: root.searchCity()
+                contentItem: RowLayout {
+                    spacing: 4
+                    Kirigami.Icon {
+                        source: "search"
+                        implicitWidth: 16
+                        implicitHeight: 16
+                    }
+                    QQC2.Label {
+                        text: i18n("Search")
+                    }
+                }
+            }
+
+            QQC2.Button {
+                enabled: root.cfg_weatherHasCoords
+                onClicked: {
+                    root.cfg_weatherCity = ""
+                    root.cfg_weatherLatitude = 0.0
+                    root.cfg_weatherLongitude = 0.0
+                    root.cfg_weatherHasCoords = false
+                    searchResultsModel.clear()
+                    root.searchStatusText = i18n("Reset to automatic location.")
+                }
+                contentItem: QQC2.Label {
+                    text: i18n("Auto")
+                }
+            }
+        }
+
+        QQC2.Label {
+            visible: root.searchStatusText.length > 0
+            text: root.searchStatusText
+            opacity: 0.8
+        }
+
+        ColumnLayout {
+            visible: searchResultsModel.count > 0
+            Layout.fillWidth: true
+            spacing: 4
+
+            Repeater {
+                model: searchResultsModel
+                delegate: QQC2.Button {
+                    Layout.fillWidth: true
+                    onClicked: {
+                        root.cfg_weatherCity = model.displayName
+                        root.cfg_weatherLatitude = model.latitude
+                        root.cfg_weatherLongitude = model.longitude
+                        root.cfg_weatherHasCoords = true
+                        root.searchStatusText = i18n("Location updated to %1", model.displayName)
+                        searchResultsModel.clear()
+                    }
+                    contentItem: QQC2.Label {
+                        text: model.displayName
+                        horizontalAlignment: Text.AlignLeft
+                    }
+                }
+            }
+        }
+
+        QQC2.ComboBox {
+            id: unitCombo
+            enabled: showWeatherCheck.checked
+            Kirigami.FormData.label: i18n("Temperature Unit:")
+            model: [i18n("Fahrenheit (°F)"), i18n("Celsius (°C)")]
+            Component.onCompleted: {
+                currentIndex = (root.cfg_temperatureUnit === "celsius") ? 1 : 0
+            }
+            onActivated: function(index) {
+                root.cfg_temperatureUnit = (index === 1) ? "celsius" : "fahrenheit"
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Weather Elements:")
+            enabled: showWeatherCheck.checked
+            QQC2.CheckBox {
+                id: weatherIconCheck
+                text: i18n("Show weather icon")
+            }
+            QQC2.CheckBox {
+                id: weatherCondCheck
+                text: i18n("Show condition text")
+            }
+        }
+
+        QQC2.SpinBox {
+            id: refreshSpin
+            enabled: showWeatherCheck.checked
+            Kirigami.FormData.label: i18n("Refresh (minutes):")
+            from: 10
+            to: 180
+            stepSize: 5
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Bottom Row Typography")
+        }
+
+        QQC2.SpinBox {
+            id: bottomFontSizeSpin
+            Kirigami.FormData.label: i18n("Font Size (pt):")
+            from: 7
+            to: 48
+        }
+
+        QQC2.CheckBox {
+            id: bottomBoldCheck
+            Kirigami.FormData.label: i18n("Style:")
+            text: i18n("Bold")
+        }
+
+        QQC2.CheckBox {
+            id: bottomThemeColorCheck
+            Kirigami.FormData.label: i18n("Text Color:")
+            text: i18n("Use Plasma theme text color")
+        }
+
+        QQC2.Button {
+            enabled: !bottomThemeColorCheck.checked
+            onClicked: bottomColorDialog.open()
+            contentItem: RowLayout {
+                spacing: 8
+                Rectangle {
+                    width: 16
+                    height: 16
+                    radius: 3
+                    color: root.cfg_bottomTextColor
+                    border.color: "#888888"
+                    border.width: 1
+                }
+                QQC2.Label {
+                    text: i18n("Choose Color...")
+                }
+            }
+        }
+    }
+}
+EOF_BOTQML
+
+cat << 'EOF_MAINQML' > "$INSTALL_DIR/contents/ui/main.qml"
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import QtQuick.Controls as QQC2
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.workspace.calendar as PlasmaCalendar
+import org.kde.kirigami as Kirigami
+
+PlasmoidItem {
+    id: root
+
+    // Preferred desktop widget size, dynamically responsive to content
+    preferredRepresentation: fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+
+    Layout.minimumWidth: contentColumn.implicitWidth + 16
+    Layout.minimumHeight: contentColumn.implicitHeight + 12
+    Layout.preferredWidth: Math.max(240, contentColumn.implicitWidth + 24)
+    Layout.preferredHeight: contentColumn.implicitHeight + 16
+
+    property string fuzzyTimeText: ""
+    property string exactTimeText: ""
+    property string formattedDateText: ""
+
+    property string weatherTempText: ""
+    property string weatherCondText: ""
+    property string weatherIconName: "weather-clear"
+    property bool weatherLoaded: false
+    property bool showExactOverlay: false
+
+    // Configuration shortcuts
+    readonly property int fuzziness: Plasmoid.configuration.fuzziness
+    readonly property int hAlign: Plasmoid.configuration.horizontalAlignment
+    readonly property int vAlign: Plasmoid.configuration.verticalAlignment
+    readonly property int bottomAlign: Plasmoid.configuration.bottomRowAlignment
+
+    readonly property color effectiveClockColor: Plasmoid.configuration.useThemeColor
+        ? Kirigami.Theme.textColor
+        : Plasmoid.configuration.textColor
+
+    readonly property color effectiveDividerColor: Plasmoid.configuration.useDividerThemeColor
+        ? Kirigami.Theme.textColor
+        : Plasmoid.configuration.dividerColor
+
+    readonly property color effectiveBottomColor: Plasmoid.configuration.useBottomThemeColor
+        ? Kirigami.Theme.textColor
+        : Plasmoid.configuration.bottomTextColor
+
+    readonly property real dividerStrokePx: {
+        switch (Plasmoid.configuration.dividerThickness) {
+            case 0: return 0.5;
+            case 1: return 1.0;
+            case 2: return 2.0;
+            case 3: return 3.0;
+            default: return 1.0;
+        }
+    }
+
+    function numberToWords(n) {
+        var words = [
+            "twelve", "one", "two", "three", "four", "five",
+            "six", "seven", "eight", "nine", "ten", "eleven", "twelve"
+        ]
+        return words[n % 12]
+    }
+
+    function computeFuzzyTime(dateObj) {
+        var h = dateObj.getHours()
+        var m = dateObj.getMinutes()
+        var mode = root.fuzziness
+
+        if (mode === 3) {
+            // Very low: Hour only
+            var hrOnly = (m >= 30) ? (h + 1) : h
+            var hMod = hrOnly % 24
+            if (hMod === 0) return "Midnight"
+            if (hMod === 12) return "Noon"
+            var w = numberToWords(hrOnly)
+            return w.charAt(0).toUpperCase() + w.slice(1) + " o'clock"
+        }
+
+        var step = 5
+        if (mode === 1) step = 15
+        else if (mode === 2) step = 30
+
+        var rounded = Math.round(m / step) * step
+        var displayHour = h
+        if (rounded === 60) {
+            rounded = 0
+            displayHour = (h + 1) % 24
+        }
+
+        var nextHour = (displayHour + 1) % 24
+        var currWord = numberToWords(displayHour)
+        var nextWord = numberToWords(nextHour)
+
+        if (displayHour === 0) currWord = "midnight"
+        else if (displayHour === 12) currWord = "noon"
+
+        if (nextHour === 0) nextWord = "midnight"
+        else if (nextHour === 12) nextWord = "noon"
+
+        var phrase = ""
+        if (rounded === 0) {
+            if (displayHour === 0 || displayHour === 12) {
+                phrase = currWord
+            } else {
+                phrase = currWord + " o'clock"
+            }
+        } else if (rounded === 5) {
+            phrase = "five past " + currWord
+        } else if (rounded === 10) {
+            phrase = "ten past " + currWord
+        } else if (rounded === 15) {
+            phrase = "quarter past " + currWord
+        } else if (rounded === 20) {
+            phrase = "twenty past " + currWord
+        } else if (rounded === 25) {
+            phrase = "twenty-five past " + currWord
+        } else if (rounded === 30) {
+            phrase = "half past " + currWord
+        } else if (rounded === 35) {
+            phrase = "twenty-five to " + nextWord
+        } else if (rounded === 40) {
+            phrase = "twenty to " + nextWord
+        } else if (rounded === 45) {
+            phrase = "quarter to " + nextWord
+        } else if (rounded === 50) {
+            phrase = "ten to " + nextWord
+        } else if (rounded === 55) {
+            phrase = "five to " + nextWord
+        }
+
+        return phrase.charAt(0).toUpperCase() + phrase.slice(1)
+    }
+
+    function updateDateTime() {
+        var now = new Date()
+        fuzzyTimeText = computeFuzzyTime(now)
+
+        var fmt = Plasmoid.configuration.use24HourToast ? "HH:mm:ss" : "h:mm:ss AP"
+        exactTimeText = Qt.formatTime(now, fmt)
+
+        var dFmt = Plasmoid.configuration.dateFormat
+        if (!dFmt || dFmt.trim() === "") dFmt = "dddd, MMMM d"
+        formattedDateText = Qt.formatDate(now, dFmt)
+    }
+
+    function mapWmoWeather(code, isDay) {
+        var daySuffix = isDay ? "" : "-night"
+        if (code === 0) {
+            return { text: i18n("Clear sky"), icon: isDay ? "weather-clear" : "weather-clear-night" }
+        } else if (code === 1) {
+            return { text: i18n("Mostly clear"), icon: isDay ? "weather-few-clouds" : "weather-few-clouds-night" }
+        } else if (code === 2) {
+            return { text: i18n("Partly cloudy"), icon: isDay ? "weather-few-clouds" : "weather-few-clouds-night" }
+        } else if (code === 3) {
+            return { text: i18n("Overcast"), icon: "weather-overcast" }
+        } else if (code === 45 || code === 48) {
+            return { text: i18n("Foggy"), icon: "weather-fog" }
+        } else if (code >= 51 && code <= 57) {
+            return { text: i18n("Drizzle"), icon: "weather-showers-scattered" }
+        } else if (code >= 61 && code <= 67) {
+            return { text: i18n("Rain"), icon: "weather-showers" }
+        } else if (code >= 71 && code <= 77) {
+            return { text: i18n("Snow"), icon: "weather-snow" }
+        } else if (code >= 80 && code <= 82) {
+            return { text: i18n("Rain showers"), icon: "weather-showers" }
+        } else if (code >= 85 && code <= 86) {
+            return { text: i18n("Snow showers"), icon: "weather-snow" }
+        } else if (code >= 95) {
+            return { text: i18n("Thunderstorm"), icon: "weather-storm" }
+        }
+        return { text: i18n("Clear"), icon: "weather-clear" + daySuffix }
+    }
+
+    function fetchWeatherForCoords(lat, lon) {
+        var unitParam = (Plasmoid.configuration.temperatureUnit === "celsius") ? "celsius" : "fahrenheit"
+        var unitSymbol = (unitParam === "celsius") ? "°C" : "°F"
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
+                + "&longitude=" + lon
+                + "&current=temperature_2m,weather_code,is_day"
+                + "&temperature_unit=" + unitParam
+
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200) {
+                try {
+                    var resp = JSON.parse(xhr.responseText)
+                    if (resp.current) {
+                        var temp = Math.round(resp.current.temperature_2m)
+                        var wcode = resp.current.weather_code
+                        var isDay = (resp.current.is_day === 1)
+                        var mapped = mapWmoWeather(wcode, isDay)
+                        root.weatherTempText = temp + unitSymbol
+                        root.weatherCondText = mapped.text
+                        root.weatherIconName = mapped.icon
+                        root.weatherLoaded = true
+                    }
+                } catch (e) {
+                    console.log("FuzzyClock weather parse error:", e)
+                }
+            }
+        }
+        xhr.open("GET", url)
+        xhr.send()
+    }
+
+    function refreshWeather() {
+        if (!Plasmoid.configuration.showWeather) return
+        if (Plasmoid.configuration.weatherHasCoords) {
+            fetchWeatherForCoords(Plasmoid.configuration.weatherLatitude, Plasmoid.configuration.weatherLongitude)
+        } else {
+            // Auto-locate via IP geolocation fallback
+            var geoXhr = new XMLHttpRequest()
+            geoXhr.onreadystatechange = function() {
+                if (geoXhr.readyState === XMLHttpRequest.DONE && geoXhr.status === 200) {
+                    try {
+                        var geo = JSON.parse(geoXhr.responseText)
+                        if (geo && geo.latitude && geo.longitude) {
+                            fetchWeatherForCoords(geo.latitude, geo.longitude)
+                        }
+                    } catch (e) {}
+                }
+            }
+            geoXhr.open("GET", "https://ipapi.co/json/")
+            geoXhr.send()
+        }
+    }
+
+    function copyToClipboard(text) {
+        clipboardHelper.text = text
+        clipboardHelper.selectAll()
+        clipboardHelper.copy()
+    }
+
+    TextEdit {
+        id: clipboardHelper
+        visible: false
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.updateDateTime()
+    }
+
+    Timer {
+        interval: Math.max(10, Plasmoid.configuration.weatherRefreshMinutes) * 60000
+        running: Plasmoid.configuration.showWeather
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshWeather()
+    }
+
+    Timer {
+        id: overlayHideTimer
+        interval: 3000
+        repeat: false
+        onTriggered: root.showExactOverlay = false
+    }
+
+    Connections {
+        target: Plasmoid.configuration
+        function onFuzzinessChanged() { root.updateDateTime() }
+        function onDateFormatChanged() { root.updateDateTime() }
+        function onUse24HourToastChanged() { root.updateDateTime() }
+        function onShowWeatherChanged() { if (Plasmoid.configuration.showWeather) root.refreshWeather() }
+        function onWeatherHasCoordsChanged() { root.refreshWeather() }
+        function onWeatherLatitudeChanged() { root.refreshWeather() }
+        function onWeatherLongitudeChanged() { root.refreshWeather() }
+        function onTemperatureUnitChanged() { root.refreshWeather() }
+        function onDividerThicknessChanged() { dividerCanvas.requestPaint() }
+        function onDividerColorChanged() { dividerCanvas.requestPaint() }
+        function onUseDividerThemeColorChanged() { dividerCanvas.requestPaint() }
+        function onDividerOpacityChanged() { dividerCanvas.requestPaint() }
+    }
+
+    // Calendar Popup Dialog triggered on left-click
+    PlasmaCore.Dialog {
+        id: calendarPopup
+        visualParent: root
+        location: Plasmoid.location
+        hideOnWindowDeactivate: true
+        backgroundHints: PlasmaCore.Dialog.StandardBackground
+
+        mainItem: Item {
+            width: 320
+            height: 330
+
+            PlasmaCalendar.MonthView {
+                id: monthView
+                anchors.fill: parent
+                anchors.margins: 8
+                today: new Date()
+            }
+        }
+    }
+
+    // Main Desktop Widget Representation
+    fullRepresentation: Item {
+        id: widgetSurface
+        implicitWidth: contentColumn.implicitWidth
+        implicitHeight: contentColumn.implicitHeight
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.LeftButton) {
+                    calendarPopup.visible = !calendarPopup.visible
+                } else if (mouse.button === Qt.MiddleButton) {
+                    root.updateDateTime()
+                    if (Plasmoid.configuration.middleClickCopy) {
+                        root.copyToClipboard(root.exactTimeText)
+                    }
+                    if (Plasmoid.configuration.middleClickToast) {
+                        root.showExactOverlay = true
+                        overlayHideTimer.restart()
+                    }
+                }
+            }
+        }
+
+        // Dynamic container whose width tracks the active clock & info block
+        Column {
+            id: contentColumn
+            spacing: 0
+
+            // Horizontal positioning within the applet frame
+            anchors.left: root.hAlign === 0 ? parent.left : undefined
+            anchors.horizontalCenter: root.hAlign === 1 ? parent.horizontalCenter : undefined
+            anchors.right: root.hAlign === 2 ? parent.right : undefined
+
+            // Vertical positioning within the applet frame
+            anchors.top: root.vAlign === 0 ? parent.top : undefined
+            anchors.verticalCenter: root.vAlign === 1 ? parent.verticalCenter : undefined
+            anchors.bottom: root.vAlign === 2 ? parent.bottom : undefined
+
+            // Dynamic shared width: expands and contracts directly with the top fuzzy clock text (or bottom info if wider)
+            readonly property real sharedBlockWidth: Math.max(
+                clockTextItem.implicitWidth,
+                bottomRowItem.visible ? bottomRowItem.implicitWidth : 0
+            )
+
+            // 1. Top Row: Fuzzy Clock Text
+            Item {
+                id: clockContainer
+                width: contentColumn.sharedBlockWidth
+                height: clockTextItem.implicitHeight
+
+                // Shadow for Fuzzy Clock
+                Text {
+                    visible: Plasmoid.configuration.textShadow
+                    text: clockTextItem.text
+                    font: clockTextItem.font
+                    color: Plasmoid.configuration.textShadowColor
+                    x: clockTextItem.x + 1
+                    y: clockTextItem.y + 1
+                }
+
+                Text {
+                    id: clockTextItem
+                    text: root.fuzzyTimeText
+                    color: root.effectiveClockColor
+                    font.family: Plasmoid.configuration.useCustomFont && Plasmoid.configuration.fontFamily !== ""
+                        ? Plasmoid.configuration.fontFamily
+                        : Kirigami.Theme.defaultFont.family
+                    font.pointSize: Plasmoid.configuration.fontSize
+                    font.bold: Plasmoid.configuration.boldText
+                    font.italic: Plasmoid.configuration.italicText
+
+                    anchors.left: root.hAlign === 0 ? parent.left : undefined
+                    anchors.horizontalCenter: root.hAlign === 1 ? parent.horizontalCenter : undefined
+                    anchors.right: root.hAlign === 2 ? parent.right : undefined
+                }
+            }
+
+            // Top spacing before divider
+            Item {
+                visible: Plasmoid.configuration.showDivider
+                width: 1
+                height: Plasmoid.configuration.dividerTopMargin
+            }
+
+            // 2. Crisp Pixel-Snapped Hairline Divider (contracts & expands with sharedBlockWidth)
+            Canvas {
+                id: dividerCanvas
+                visible: Plasmoid.configuration.showDivider
+                width: contentColumn.sharedBlockWidth
+                height: Math.max(2, Math.ceil(root.dividerStrokePx) + 1)
+                antialiasing: false
+
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    if (width <= 0) return
+
+                    var dpr = Screen.devicePixelRatio || 1.0
+                    var physStroke = Math.max(1, Math.round(root.dividerStrokePx * dpr))
+                    var logicalStroke = physStroke / dpr
+                    var yPos = Math.floor(height / 2) + ((physStroke % 2 === 1) ? (0.5 / dpr) : 0)
+
+                    ctx.globalAlpha = Plasmoid.configuration.dividerOpacity
+                    ctx.strokeStyle = root.effectiveDividerColor.toString()
+                    ctx.lineWidth = logicalStroke
+                    ctx.beginPath()
+                    ctx.moveTo(0, yPos)
+                    ctx.lineTo(width, yPos)
+                    ctx.stroke()
+                }
+            }
+
+            // Bottom spacing after divider
+            Item {
+                visible: Plasmoid.configuration.showDivider && (Plasmoid.configuration.showDate || Plasmoid.configuration.showWeather)
+                width: 1
+                height: Plasmoid.configuration.dividerBottomMargin
+            }
+
+            // 3. Bottom Row: Date + Weather (with user-selectable Left / Center / Right alignment)
+            Item {
+                id: bottomContainer
+                visible: Plasmoid.configuration.showDate || Plasmoid.configuration.showWeather
+                width: contentColumn.sharedBlockWidth
+                height: bottomRowItem.implicitHeight
+
+                Row {
+                    id: bottomRowItem
+                    spacing: 6
+
+                    // Independent alignment of the bottom info block under the divider line
+                    anchors.left: root.bottomAlign === 0 ? parent.left : undefined
+                    anchors.horizontalCenter: root.bottomAlign === 1 ? parent.horizontalCenter : undefined
+                    anchors.right: root.bottomAlign === 2 ? parent.right : undefined
+
+                    // Date portion
+                    Item {
+                        visible: Plasmoid.configuration.showDate
+                        width: dateLabel.implicitWidth
+                        height: Math.max(dateLabel.implicitHeight, weatherIconItem.height)
+
+                        Text {
+                            visible: Plasmoid.configuration.textShadow
+                            text: dateLabel.text
+                            font: dateLabel.font
+                            color: Plasmoid.configuration.textShadowColor
+                            x: dateLabel.x + 1
+                            y: dateLabel.y + 1
+                        }
+
+                        Text {
+                            id: dateLabel
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.formattedDateText
+                            color: root.effectiveBottomColor
+                            font.family: clockTextItem.font.family
+                            font.pointSize: Plasmoid.configuration.bottomFontSize
+                            font.bold: Plasmoid.configuration.bottomBoldText
+                        }
+                    }
+
+                    // Separator dot between Date and Weather
+                    Item {
+                        visible: Plasmoid.configuration.showDate && Plasmoid.configuration.showWeather && root.weatherLoaded
+                        width: sepDot1.implicitWidth
+                        height: Math.max(dateLabel.implicitHeight, weatherIconItem.height)
+
+                        Text {
+                            visible: Plasmoid.configuration.textShadow
+                            text: sepDot1.text
+                            font: sepDot1.font
+                            color: Plasmoid.configuration.textShadowColor
+                            x: sepDot1.x + 1
+                            y: sepDot1.y + 1
+                        }
+
+                        Text {
+                            id: sepDot1
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "·"
+                            color: root.effectiveBottomColor
+                            font.family: clockTextItem.font.family
+                            font.pointSize: Plasmoid.configuration.bottomFontSize
+                            font.bold: Plasmoid.configuration.bottomBoldText
+                        }
+                    }
+
+                    // Weather Icon placed directly before Temperature & Condition
+                    Kirigami.Icon {
+                        id: weatherIconItem
+                        visible: Plasmoid.configuration.showWeather && root.weatherLoaded && Plasmoid.configuration.showWeatherIcon
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: root.weatherIconName
+                        width: Math.round(Plasmoid.configuration.bottomFontSize * 1.45)
+                        height: width
+                    }
+
+                    // Temperature + Condition text
+                    Item {
+                        visible: Plasmoid.configuration.showWeather && root.weatherLoaded
+                        width: weatherTextLabel.implicitWidth
+                        height: Math.max(weatherTextLabel.implicitHeight, weatherIconItem.height)
+
+                        Text {
+                            visible: Plasmoid.configuration.textShadow
+                            text: weatherTextLabel.text
+                            font: weatherTextLabel.font
+                            color: Plasmoid.configuration.textShadowColor
+                            x: weatherTextLabel.x + 1
+                            y: weatherTextLabel.y + 1
+                        }
+
+                        Text {
+                            id: weatherTextLabel
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: {
+                                var parts = []
+                                if (root.weatherTempText !== "") parts.push(root.weatherTempText)
+                                if (Plasmoid.configuration.showWeatherCondition && root.weatherCondText !== "") {
+                                    parts.push(root.weatherCondText)
+                                }
+                                return parts.join(" · ")
+                            }
+                            color: root.effectiveBottomColor
+                            font.family: clockTextItem.font.family
+                            font.pointSize: Plasmoid.configuration.bottomFontSize
+                            font.bold: Plasmoid.configuration.bottomBoldText
+                        }
+                    }
+                }
+            }
+        }
+
+        // Middle-click Exact Time Overlay Pill
+        Rectangle {
+            id: exactTimePill
+            visible: root.showExactOverlay
+            anchors.centerIn: contentColumn
+            width: exactPillRow.implicitWidth + 24
+            height: exactPillRow.implicitHeight + 12
+            radius: height / 2
+            color: "#dd181a1f"
+            border.color: "#55ffffff"
+            border.width: 1
+            z: 10
+
+            Row {
+                id: exactPillRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Kirigami.Icon {
+                    source: "clock"
+                    width: 16
+                    height: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: Plasmoid.configuration.middleClickCopy
+                        ? root.exactTimeText + "  (" + i18n("Copied") + ")"
+                        : root.exactTimeText
+                    color: "#ffffff"
+                    font.pointSize: Math.max(10, Plasmoid.configuration.bottomFontSize)
+                    font.bold: true
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+    }
+}
+EOF_MAINQML
+
+echo "==> Clearing stale QML and Plasma caches..."
+rm -rf "$HOME/.cache/qmlcache/"* 2>/dev/null || true
+rm -rf "$HOME/.cache/plasmashell/"* 2>/dev/null || true
+
+echo "==> Restarting plasmashell to load v4.5 cleanly..."
+if command -v kquitapp6 >/dev/null 2>&1; then
+    kquitapp6 plasmashell || true
+    sleep 1
+    kstart plasmashell >/dev/null 2>&1 &
+elif command -v kquitapp5 >/dev/null 2>&1; then
+    kquitapp5 plasmashell || true
+    sleep 1
+    kstart5 plasmashell >/dev/null 2>&1 &
+else
+    systemctl --user restart plasma-plasmashell.service || true
+fi
+
+echo "==> Done! Fuzzy Clock (Aligned) v4.5 installed cleanly."
