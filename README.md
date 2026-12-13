@@ -1,11 +1,11 @@
 # Fuzzy Clock (Aligned)
 
-**Version:** 4.5  
+**Version:** 4.6  
 **Author:** Mark Shelby (<mshelby1@gmail.com>)  
 **License:** GPL-3.0+  
 **Platform:** KDE Plasma 6 (`X-Plasma-API-Minimum-Version: 6.0`)
 
-A clean, customizable desktop clock widget for KDE Plasma 6 that displays the time in natural fuzzy words alongside a pixel-snapped hairline divider, customizable date display, live Open-Meteo weather, and a built-in calendar popup.
+A clean, customizable desktop clock widget for KDE Plasma 6 that displays the time in natural fuzzy words alongside a pixel-snapped hairline divider, customizable color themes (+KDE-Material-You),  date display, live Open-Meteo weather, and a built-in calendar popup.
 
 ---
 
